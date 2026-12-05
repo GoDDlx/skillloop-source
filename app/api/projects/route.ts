@@ -1,0 +1,11 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { currentApiUser } from '@/lib/api-auth';
+import { assertSameOrigin } from '@/lib/security';
+import { rateLimit } from '@/lib/rate-limit';
+import { awardAchievement } from '@/lib/gamification';
+const schema=z.object({title:z.string().trim().min(4).max(100),description:z.string().trim().min(20).max(4000),isPublic:z.boolean().default(true)});
+export async function GET(request:NextRequest){const user=await currentApiUser(request);const q=request.nextUrl.searchParams.get('q')?.trim().slice(0,80);const projects=await prisma.project.findMany({where:{OR:[{isPublic:true},...(user?[{ownerId:user.id},{members:{some:{userId:user.id,status:'ACTIVE' as const}}}]:[])],...(q?{AND:[{OR:[{title:{contains:q,mode:'insensitive'}},{description:{contains:q,mode:'insensitive'}}]}]}:{})},include:{_count:{select:{members:true,tasks:true}},owner:{select:{name:true,username:true}}},orderBy:{updatedAt:'desc'},take:40});return NextResponse.json({projects});}
+export async function POST(request:NextRequest){if(!assertSameOrigin(request))return NextResponse.json({error:'Invalid request origin.'},{status:403});const user=await currentApiUser(request);if(!user)return NextResponse.json({error:'Sign in to create a project.'},{status:401});const rate=await rateLimit('project-create',user.id,10,86400000);if(!rate.allowed)return NextResponse.json({error:'Project creation limit reached for today.'},{status:429});const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message??'Invalid project.'},{status:422});const slug=`${parsed.data.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,48)}-${randomBytes(3).toString('hex')}`;const project=await prisma.$transaction(async tx=>{const p=await tx.project.create({data:{...parsed.data,slug,ownerId:user.id}});await tx.projectMember.create({data:{projectId:p.id,userId:user.id,role:'OWNER'}});await tx.projectActivity.create({data:{projectId:p.id,actorId:user.id,action:'PROJECT_CREATED'}});return p;});await awardAchievement(user.id,'first-project-created');return NextResponse.json({project},{status:201});}

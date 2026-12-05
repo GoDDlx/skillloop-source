@@ -1,0 +1,4 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { currentApiUser } from '@/lib/api-auth';
+import { prisma } from '@/lib/prisma';
+export async function GET(request:NextRequest){const actor=await currentApiUser(request);if(!actor||actor.role!=='ADMIN')return NextResponse.json({error:'Administrator access required.'},{status:403});const q=request.nextUrl.searchParams.get('q')?.trim().slice(0,100);const role=request.nextUrl.searchParams.get('role');const users=await prisma.user.findMany({where:{...(role&&['STUDENT','INSTRUCTOR','MODERATOR','ADMIN'].includes(role)?{role:role as 'STUDENT'|'INSTRUCTOR'|'MODERATOR'|'ADMIN'}:{}),...(q?{OR:[{name:{contains:q,mode:'insensitive'}},{username:{contains:q,mode:'insensitive'}},{email:{contains:q,mode:'insensitive'}}]}:{})},select:{id:true,name:true,username:true,email:true,role:true,isActive:true,emailVerifiedAt:true,createdAt:true},orderBy:{createdAt:'desc'},take:100});return NextResponse.json({users});}

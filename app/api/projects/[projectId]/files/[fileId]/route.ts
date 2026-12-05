@@ -1,0 +1,6 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { readProjectFile } from '@/lib/storage';
+import { prisma } from '@/lib/prisma';
+import { currentApiUser } from '@/lib/api-auth';
+import { projectAccess } from '@/lib/project-access';
+export async function GET(request:NextRequest,context:{params:Promise<{projectId:string;fileId:string}>}){const user=await currentApiUser(request);if(!user)return NextResponse.json({error:'Sign in required.'},{status:401});const {projectId,fileId}=await context.params;const access=await projectAccess(projectId,user.id);if(!access.allowed)return NextResponse.json({error:'Project membership required.'},{status:403});const file=await prisma.projectFile.findFirst({where:{id:fileId,projectId}});if(!file)return NextResponse.json({error:'File not found.'},{status:404});try{const data=await readProjectFile(projectId,file.storageKey);const name=file.originalName.replace(/[\r\n"\\]/g,'_');return new NextResponse(data,{headers:{'Content-Type':file.mimeType,'Content-Length':String(data.length),'Content-Disposition':`attachment; filename="${name}"`,'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'}});}catch{return NextResponse.json({error:'Stored file is unavailable.'},{status:404});}}

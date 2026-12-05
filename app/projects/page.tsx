@@ -1,0 +1,3 @@
+import { FolderKanban,Sparkles } from 'lucide-react';
+import { ProjectHub } from '@/components/project-hub';
+export default function ProjectsPage(){return <main className="mx-auto min-h-[calc(100vh-145px)] max-w-7xl px-5 py-12 md:px-8"><div className="mb-8"><div className="mb-3 inline-flex items-center gap-2 rounded-full bg-violet-100 px-3 py-1.5 text-xs font-bold text-violet-700"><Sparkles size={14}/> Build together</div><h1 className="text-4xl font-black tracking-tight">Projects that make skills real.</h1><p className="mt-3 max-w-2xl leading-7 text-slate-600">Find a team, plan tasks, and learn by making something useful.</p></div><ProjectHub/></main>}

@@ -1,0 +1,5 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { currentApiUser } from '@/lib/api-auth';
+import { assertSameOrigin } from '@/lib/security';
+export async function POST(request:NextRequest,context:{params:Promise<{projectId:string}>}){if(!assertSameOrigin(request))return NextResponse.json({error:'Invalid origin.'},{status:403});const user=await currentApiUser(request);if(!user)return NextResponse.json({error:'Sign in required.'},{status:401});const {projectId}=await context.params;const invite=await prisma.projectMember.findUnique({where:{projectId_userId:{projectId,userId:user.id}}});if(!invite||invite.status!=='INVITED')return NextResponse.json({error:'Invitation not found.'},{status:404});const membership=await prisma.projectMember.update({where:{id:invite.id},data:{status:'ACTIVE'}});await prisma.projectActivity.create({data:{projectId,actorId:user.id,action:'INVITATION_ACCEPTED'}});return NextResponse.json({membership,message:'Invitation accepted.'});}

@@ -1,0 +1,3 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+export async function GET(_request:NextRequest,context:{params:Promise<{discussionId:string}>}){const {discussionId}=await context.params;const discussion=await prisma.discussion.findFirst({where:{id:discussionId,isHidden:false},include:{author:{select:{id:true,name:true,username:true}},comments:{where:{isHidden:false,parentId:null},include:{author:{select:{name:true,username:true}},replies:{where:{isHidden:false},include:{author:{select:{name:true,username:true}}},orderBy:{createdAt:'asc'}}},orderBy:{createdAt:'asc'}},_count:{select:{likes:true}}}});if(!discussion)return NextResponse.json({error:'Discussion not found.'},{status:404});return NextResponse.json({discussion});}

@@ -1,0 +1,5 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { currentApiUser } from '@/lib/api-auth';
+import { assertSameOrigin } from '@/lib/security';
+export async function POST(request:NextRequest,context:{params:Promise<{discussionId:string}>}){if(!assertSameOrigin(request))return NextResponse.json({error:'Invalid origin.'},{status:403});const user=await currentApiUser(request);if(!user)return NextResponse.json({error:'Sign in to react.'},{status:401});const {discussionId}=await context.params;const post=await prisma.discussion.findFirst({where:{id:discussionId,isHidden:false},select:{id:true}});if(!post)return NextResponse.json({error:'Discussion not found.'},{status:404});const where={discussionId_userId:{discussionId,userId:user.id}};const existing=await prisma.like.findUnique({where});if(existing)await prisma.like.delete({where});else await prisma.like.create({data:{discussionId,userId:user.id}});const count=await prisma.like.count({where:{discussionId}});return NextResponse.json({liked:!existing,count});}

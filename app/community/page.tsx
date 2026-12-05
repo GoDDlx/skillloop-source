@@ -1,0 +1,3 @@
+import { MessageCircle,Users } from 'lucide-react';
+import { CommunityFeed } from '@/components/community-feed';
+export default function CommunityPage(){return <main className="mx-auto min-h-[calc(100vh-145px)] max-w-5xl px-5 py-12 md:px-8"><div className="mb-8"><div className="mb-3 inline-flex items-center gap-2 rounded-full bg-violet-100 px-3 py-1.5 text-xs font-bold text-violet-700"><Users size={14}/> Student community</div><h1 className="text-4xl font-black tracking-tight">Ask, share, learn.</h1><p className="mt-3 max-w-2xl leading-7 text-slate-600">Talk through challenges and exchange ideas with other learners.</p></div><CommunityFeed/></main>}

@@ -1,0 +1,9 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { currentApiUser } from '@/lib/api-auth';
+import { assertSameOrigin } from '@/lib/security';
+import { awardAchievement } from '@/lib/gamification';
+import { notifyUser } from '@/lib/notifications';
+const schema=z.object({body:z.string().trim().min(2).max(5000),parentId:z.string().optional()});
+export async function POST(request:NextRequest,context:{params:Promise<{discussionId:string}>}){if(!assertSameOrigin(request))return NextResponse.json({error:'Invalid origin.'},{status:403});const user=await currentApiUser(request);if(!user)return NextResponse.json({error:'Sign in to reply.'},{status:401});const {discussionId}=await context.params;const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message??'Invalid reply.'},{status:422});const post=await prisma.discussion.findFirst({where:{id:discussionId,isHidden:false},select:{id:true,authorId:true,title:true}});if(!post)return NextResponse.json({error:'Discussion not found.'},{status:404});if(parsed.data.parentId){const parent=await prisma.comment.findFirst({where:{id:parsed.data.parentId,discussionId,isHidden:false},select:{id:true}});if(!parent)return NextResponse.json({error:'Reply target not found.'},{status:404});}const comment=await prisma.comment.create({data:{discussionId,authorId:user.id,body:parsed.data.body,parentId:parsed.data.parentId},include:{author:{select:{name:true,username:true}}}});if(post.authorId!==user.id)await notifyUser(post.authorId,{type:'SYSTEM',title:'New reply to your discussion',body:`${user.name} replied to “${post.title}”.`,href:`/community/${discussionId}`,category:'COMMUNITY'});await awardAchievement(user.id,'community-contributor');return NextResponse.json({comment},{status:201});}

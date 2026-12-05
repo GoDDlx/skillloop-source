@@ -1,0 +1,4 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { currentApiUser } from '@/lib/api-auth';
+export async function GET(request:NextRequest){const user=await currentApiUser(request);if(!user||user.role!=='ADMIN')return NextResponse.json({error:'Administrator access required.'},{status:403});const [users,activeUsers,courses,enrollments,completed,projects,reports,registrations,aiUsage]=await Promise.all([prisma.user.count(),prisma.user.count({where:{isActive:true}}),prisma.course.count(),prisma.enrollment.count(),prisma.enrollment.count({where:{status:'COMPLETED'}}),prisma.project.count(),prisma.report.count({where:{status:'OPEN'}}),prisma.user.groupBy({by:['createdAt'],_count:{id:true},orderBy:{createdAt:'desc'},take:30}),prisma.aIUsageLog.count()]);return NextResponse.json({users,activeUsers,courses,enrollments,completed,projects,openReports:reports,aiUsage,registrationRows:registrations});}

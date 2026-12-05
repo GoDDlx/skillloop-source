@@ -1,0 +1,3 @@
+import { BookOpenCheck, Sparkles } from 'lucide-react';
+import { CourseCatalog } from '@/components/course-catalog';
+export default function CoursesPage(){return <main className="mx-auto min-h-[calc(100vh-145px)] max-w-7xl px-5 py-12 md:px-8"><div className="mb-8"><div className="mb-3 inline-flex items-center gap-2 rounded-full bg-violet-100 px-3 py-1.5 text-xs font-bold text-violet-700"><Sparkles size={14}/> Learn by doing</div><h1 className="text-4xl font-black tracking-tight">Find your next skill.</h1><p className="mt-3 max-w-2xl leading-7 text-slate-600">Browse practical learning paths and build confidence one lesson at a time.</p></div><CourseCatalog/></main>}

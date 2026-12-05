@@ -1,0 +1,4 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { currentApiUser } from '@/lib/api-auth';
+import { prisma } from '@/lib/prisma';
+export async function GET(request:NextRequest){const user=await currentApiUser(request);if(!user)return NextResponse.json({error:'Sign in required.'},{status:401});const submissions=await prisma.submission.findMany({where:{userId:user.id},select:{assignmentId:true,status:true,grade:true,feedback:true}});const ids=submissions.map(s=>s.assignmentId);const enrollments=await prisma.enrollment.findMany({where:{userId:user.id},select:{courseId:true}});const assignments=await prisma.assignment.findMany({where:{courseId:{in:enrollments.map(e=>e.courseId)}},include:{course:{select:{title:true,slug:true}},submissions:{where:{userId:user.id},select:{id:true,status:true,grade:true,feedback:true}}},orderBy:{dueAt:'asc'},take:100});return NextResponse.json({assignments,submissions});}
