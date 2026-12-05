@@ -36,6 +36,18 @@ This is a substantial academic-project implementation, not a claim that every po
 
 ## Run locally (Windows 11 / PowerShell)
 
+### Run the complete application with Docker
+
+Ensure Docker Desktop is running, create `.env` from `.env.example`, and set `AUTH_SECRET` to a generated random value as described below. Then build and start both the web app and PostgreSQL:
+
+```powershell
+docker compose up --build -d
+```
+
+Compose applies the database migrations and repeatable starter seed before starting Next.js. Open <http://localhost:3003>. To follow startup or application logs, run `docker compose logs -f app`. Stop the containers with `docker compose down`; the PostgreSQL data volume is preserved.
+
+The web container connects to PostgreSQL over the Compose network. Its database URL is configured separately from the host URL, so local development can continue to use port `5434`.
+
 1. Create the local environment file and set a random `AUTH_SECRET` (32+ random characters):
 
    ```powershell
